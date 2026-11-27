@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="format-detection" content="telephone=no">
+<title>座位查询</title>
+<style>
+:root{
+  --brand:#a8732c;
+  --bg1:#fdf8f0;
+  --bg2:#f3e3cd;
+  --text:#3a3226;
+  --muted:#9a8b76;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  min-height:100vh;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  background:linear-gradient(165deg,var(--bg1),var(--bg2));
+  background-attachment:fixed;
+  color:var(--text);
+  display:flex;justify-content:center;
+  padding:36px 18px calc(28px + env(safe-area-inset-bottom));
+}
+.wrap{width:100%;max-width:420px}
+header{text-align:center;margin-bottom:26px}
+header h1{font-size:21px;font-weight:600;letter-spacing:2px;margin:0 0 12px;color:var(--brand)}
+header .divider{width:46px;height:1px;background:var(--brand);opacity:.4;margin:0 auto 12px}
+header p{margin:0;font-size:13px;color:var(--muted);letter-spacing:1px}
+.search{display:flex;gap:10px;margin-bottom:22px}
+.search input{
+  flex:1;min-width:0;height:52px;border-radius:14px;border:1px solid #e6d8c2;
+  background:#fff;padding:0 16px;font-size:17px;color:var(--text);
+  outline:none;font-family:inherit;transition:.2s;
+}
+.search input:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(168,115,44,.12)}
+.search input::placeholder{color:#c9bcaa}
+.search button{
+  height:52px;padding:0 20px;border:none;border-radius:14px;background:var(--brand);
+  color:#fff;font-size:16px;font-family:inherit;letter-spacing:2px;cursor:pointer;flex-shrink:0;
+}
+.search button:active{opacity:.85;transform:scale(.97)}
+.result{min-height:200px}
+
+/* 出票卡片 */
+.ticket{
+  background:#fff;border-radius:18px;padding:28px 22px 30px;text-align:center;
+  box-shadow:0 10px 30px rgba(150,110,60,.14);
+  border-top:4px solid var(--brand);
+  animation:pop .3s cubic-bezier(.2,.9,.3,1.2);
+}
+@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
+.ticket .who{font-size:20px;font-weight:600;letter-spacing:2px}
+.ticket .hr{width:40px;height:1px;background:var(--brand);opacity:.28;margin:16px auto}
+.ticket .label{font-size:12px;color:var(--muted);letter-spacing:4px;margin-bottom:10px}
+.ticket .table{font-size:44px;font-weight:700;color:var(--brand);line-height:1.1;letter-spacing:2px;word-break:break-all}
+.ticket .seat{font-size:17px;color:var(--muted);margin-top:12px;letter-spacing:1px}
+
+/* 候选列表 */
+.cand{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 6px 24px rgba(150,110,60,.12);animation:pop .3s ease}
+.cand-title{font-size:13px;color:var(--muted);padding:15px 18px 12px;border-bottom:1px solid #f5efe5}
+.cand button{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;
+  background:none;border:none;border-bottom:1px solid #f7f1e8;padding:16px 18px;
+  font-size:16px;font-family:inherit;color:var(--text);cursor:pointer;text-align:left;
+}
+.cand button:last-child{border-bottom:none}
+.cand button:active{background:#faf6ef}
+.cand .t{color:var(--brand);font-weight:600;font-size:15px;white-space:nowrap}
+
+/* 提示 */
+.tip{
+  background:#fff;border-radius:16px;padding:30px 20px;text-align:center;
+  font-size:15px;line-height:2;color:var(--muted);
+  box-shadow:0 6px 24px rgba(150,110,60,.10);animation:pop .3s ease;
+}
+.tip .small{font-size:13px;color:#bfb2a0}
+
+/* 管理端 */
+.admin h2{font-size:18px;color:var(--brand);margin:0 0 8px;letter-spacing:1px}
+.admin .hint{font-size:13px;color:var(--muted);line-height:1.9;margin:0 0 14px}
+.admin textarea{
+  width:100%;min-height:160px;border:1px solid #e6d8c2;border-radius:12px;padding:12px;
+  font-size:14px;font-family:inherit;line-height:1.7;color:var(--text);
+  background:#fff;outline:none;resize:vertical;
+}
+.admin textarea:focus{border-color:var(--brand)}
+.admin h3{font-size:14px;color:var(--text);margin:22px 0 10px;font-weight:600}
+.admin .preview{background:#fff;border-radius:12px;border:1px solid #efe6d8;max-height:240px;overflow:auto;font-size:14px}
+.admin .preview div{padding:9px 14px;border-bottom:1px solid #f7f1e8;display:flex;justify-content:space-between}
+.admin .preview div:last-child{border-bottom:none}
+.admin .preview .t{color:var(--brand);font-weight:600}
+.admin .empty{padding:18px;text-align:center;color:#c9bcaa;font-size:13px}
+.admin button.copy{
+  width:100%;height:48px;margin-top:12px;border:none;border-radius:12px;
+  background:var(--brand);color:#fff;font-size:15px;font-family:inherit;letter-spacing:1px;cursor:pointer;
+}
+.admin button.copy:active{opacity:.85}
+.admin .back{display:inline-block;margin-top:18px;font-size:13px;color:var(--muted);text-decoration:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 id="title">座位查询</h1>
+    <div class="divider"></div>
+    <p id="subtitle">请输入您的姓名</p>
+  </header>
+  <div class="search">
+    <input id="q" type="text" placeholder="请输入姓名" autocomplete="off"
+           autocorrect="off" autocapitalize="off" enterkeyhint="search">
+    <button id="go">查询</button>
+  </div>
+  <div class="result" id="result"></div>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ==================== ① 活动信息（改这里） ==================== */
+var CONFIG = {
+  title:    "张伟 & 李娜 婚礼",            // 页面大标题
+  subtitle: "请输入您的姓名查询座位",       // 副标题
+  tip:      "没查到？请到签到台找工作人员"   // 查不到时的补充提示
+};
+
+/* ==================== ② 座位表（改这里） ====================
+   每行一位客人：["姓名", "桌号", "座位号"]
+   "座位号" 可以不写 → ["张三", "3桌"]
+   名字里有生僻字、多音字都没关系，按字面匹配。
+*/
+var SEATS = [
+  ["黎学文", "3桌", "3号"],
+];
+/* ==================== 以下不需要修改 ==================== */
+
+function norm(s){
+  return String(s)
+    .replace(/[\uFF01-\uFF5E]/g, function(c){
+      return String.fromCharCode(c.charCodeAt(0) - 0xFEE0);
+    })
+    .replace(/[\s\u3000]/g, "")
+    .toLowerCase();
+}
+function esc(s){
+  return String(s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+
+if (/[?&#]admin/i.test(location.search + location.hash)) {
+  initAdmin();
+} else {
+  initMain();
+}
+
+/* ---------------- 客人查询页 ---------------- */
+function initMain(){
+  var GUESTS = SEATS.filter(function(r){ return r && r[0]; }).map(function(r){
+    return {
+      name:  String(r[0]).trim(),
+      key:   norm(r[0]),
+      table: r[1] ? String(r[1]).trim() : "",
+      seat:  r[2] ? String(r[2]).trim() : ""
+    };
+  });
+
+  document.title = CONFIG.title;
+  document.getElementById("title").textContent = CONFIG.title;
+  document.getElementById("subtitle").textContent = CONFIG.subtitle;
+
+  var resultEl = document.getElementById("result");
+  var inputEl  = document.getElementById("q");
+  var currentList = [];
+
+  function show(html){ resultEl.innerHTML = html; }
+
+  function ticketHTML(g){
+    return '<div class="ticket">' +
+      '<div class="who">' + esc(g.name) + '</div>' +
+      '<div class="hr"></div>' +
+      '<div class="label">您 的 座 位</div>' +
+      '<div class="table">' + esc(g.table || "请咨询") + '</div>' +
+      (g.seat ? '<div class="seat">' + esc(g.seat) + '</div>' : '') +
+      '</div>';
+  }
+
+  function candidatesHTML(list){
+    var items = list.slice(0, 20).map(function(g, i){
+      return '<button data-i="' + i + '">' +
+        '<span>' + esc(g.name) + '</span>' +
+        '<span class="t">' + esc(g.table) + (g.seat ? ' · ' + esc(g.seat) : '') + '</span>' +
+        '</button>';
+    }).join("");
+    return '<div class="cand"><div class="cand-title">找到 ' + list.length +
+           ' 位，请点击您的名字</div>' + items + '</div>';
+  }
+
+  function doSearch(){
+    var raw = inputEl.value;
+    var k = norm(raw);
+    if (!k){ show(""); currentList = []; return; }
+
+    var list = GUESTS.filter(function(g){ return g.key === k; });
+    if (!list.length){
+      list = GUESTS.filter(function(g){
+        return g.key.indexOf(k) >= 0 || (k.length >= 2 && k.indexOf(g.key) >= 0);
+      });
+      list.sort(function(a,b){ return a.key.length - b.key.length; });
+    }
+    currentList = list;
+
+    if (!list.length){
+      // 纯字母多半是拼音输入中，不报"没找到"
+      if (/^[a-zA-Z]+$/.test(raw.trim())){ show(""); return; }
+      show('<div class="tip">没有找到「' + esc(raw.trim()) + '」<br>' +
+           '请核对一下姓名是否正确<br><span class="small">' +
+           esc(CONFIG.tip) + '</span></div>');
+    } else if (list.length === 1){
+      show(ticketHTML(list[0]));
+    } else {
+      show(candidatesHTML(list));
+    }
+  }
+
+  resultEl.addEventListener("click", function(e){
+    var btn = e.target.closest ? e.target.closest("button[data-i]") : null;
+    if (!btn) return;
+    var g = currentList[Number(btn.getAttribute("data-i"))];
+    if (g){ show(ticketHTML(g)); inputEl.blur(); }
+  });
+
+  var timer = null;
+  inputEl.addEventListener("input", function(){
+    clearTimeout(timer);
+    timer = setTimeout(doSearch, 180);
+  });
+  inputEl.addEventListener("keydown", function(e){
+    if (e.key === "Enter" || e.keyCode === 13){
+      clearTimeout(timer); doSearch(); inputEl.blur();
+    }
+  });
+  document.getElementById("go").addEventListener("click", function(){
+    clearTimeout(timer); doSearch(); inputEl.blur();
+  });
+}
+
+/* ---------------- 名单生成器（?admin） ---------------- */
+function initAdmin(){
+  document.title = "座位表生成器";
+  document.body.innerHTML =
+    '<div class="wrap admin">' +
+      '<h2>座位表生成器</h2>' +
+      '<p class="hint">从 Excel 复制「姓名 / 桌号 / 座位号」三列，粘贴到下面。' +
+      '每行一位客人，用 Tab、逗号或空格分隔均可。</p>' +
+      '<textarea id="raw" placeholder="张三 1桌 3号\n李四 1桌 4号\n王五 2桌"></textarea>' +
+      '<h3>预览 <span id="cnt" style="color:#9a8b76;font-weight:400"></span></h3>' +
+      '<div class="preview" id="preview"><div class="empty">还没有数据</div></div>' +
+      '<h3>复制下面的代码，替换掉 index.html 里的 SEATS</h3>' +
+      '<textarea id="out" readonly></textarea>' +
+      '<button class="copy" id="copy">复制代码</button>' +
+      '<a class="back" href="?">← 返回查询页</a>' +
+    '</div>';
+
+  var raw     = document.getElementById("raw");
+  var preview = document.getElementById("preview");
+  var out     = document.getElementById("out");
+  var cnt     = document.getElementById("cnt");
+
+  function parse(text){
+    var rows = [];
+    text.split(/\r?\n/).forEach(function(line){
+      if (!line.trim()) return;
+      var parts = line.indexOf("\t") >= 0
+        ? line.split("\t")
+        : line.split(/[,，;；|]+|\s+/);
+      parts = parts.map(function(s){ return s.trim(); }).filter(Boolean);
+      if (!parts.length) return;
+      if (/^(姓名|名字|name|桌号|座位|序号)$/i.test(parts[0])) return;
+      rows.push([parts[0], parts[1] || "", parts[2] || ""]);
+    });
+    return rows;
+  }
+
+  function update(){
+    var rows = parse(raw.value);
+    cnt.textContent = rows.length ? "（共 " + rows.length + " 人）" : "";
+
+    if (!rows.length){
+      preview.innerHTML = '<div class="empty">还没有数据</div>';
+      out.value = "";
+      return;
+    }
+    preview.innerHTML = rows.map(function(r){
+      return '<div><span>' + esc(r[0]) + '</span><span class="t">' +
+             esc(r[1] || "未填桌号") + (r[2] ? " · " + esc(r[2]) : '') +
+             '</span></div>';
+    }).join("");
+
+    out.value = "var SEATS = [\n" +
+      rows.map(function(r){
+        return "  [" + r.map(function(x){ return JSON.stringify(x); }).join(", ") + "],";
+      }).join("\n") + "\n];";
+  }
+
+  raw.addEventListener("input", update);
+  update();
+
+  document.getElementById("copy").addEventListener("click", function(){
+    var btn = this;
+    out.select();
+    out.setSelectionRange(0, 99999);
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch(e){}
+    if (!ok && navigator.clipboard){
+      navigator.clipboard.writeText(out.value);
+      ok = true;
+    }
+    if (ok){
+      btn.textContent = "已复制 ✓";
+      setTimeout(function(){ btn.textContent = "复制代码"; }, 1600);
+    }
+  });
+}
+
+})();
+</script>
+</body>
+</html>
